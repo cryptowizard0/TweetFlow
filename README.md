@@ -119,6 +119,24 @@ A typical TweetFlow run looks like this:
 4. Draft replies or quote-style commentary that are short, specific, and opinionated.
 5. Publish replies, likes, or quote-style posts through `tweetflow-opencli` once the content is ready.
 
+## Control Boundaries
+
+TweetFlow is best for browser-backed workflows where the account owner wants the local Chrome session, Browser Bridge, and explicit approval before publishing to stay in control.
+
+Use TweetFlow for:
+
+- timeline review, reply drafting, quote-style commentary, and browser-backed posting
+- manual account workflows where a human can approve before write actions
+- one-off engagement sessions that benefit from visible Chrome state
+
+Use an API or MCP companion when the job needs:
+
+- repeatable tweet scraping, user lookup, follower export, or media download workflows
+- agent tools that call a structured interface instead of reading a live browser session
+- monitors, webhooks, giveaway draws, or OpenClaw integration around a Twitter/X automation task
+
+For that second lane, [TweetClaw](https://github.com/Xquik-dev/tweetclaw) provides an npm package, OpenClaw plugin, and MCP-oriented docs for Twitter/X API automation. Keep TweetFlow responsible for drafting, approval, and browser-backed publishing; use TweetClaw only as an optional data and tooling companion when a workflow needs structured API access.
+
 ## Runtime Notes
 
 - Default private install directory: `~/.tweetflow/vendor/opencli`
