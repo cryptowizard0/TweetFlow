@@ -121,12 +121,12 @@ A typical TweetFlow run looks like this:
 
 ## Control Boundaries
 
-TweetFlow is best for browser-backed workflows where the account owner wants the local Chrome session, Browser Bridge, and explicit approval before publishing to stay in control.
+TweetFlow is best for browser-backed workflows where the account owner wants the local Chrome session, Browser Bridge, and visible browser state to stay in control. Review the selected skill before running write actions, because confirmation behavior depends on the workflow.
 
 Use TweetFlow for:
 
 - timeline review, reply drafting, quote-style commentary, and browser-backed posting
-- manual account workflows where a human can approve before write actions
+- manual account workflows where a human can review drafts before write actions when the chosen skill includes that step
 - one-off engagement sessions that benefit from visible Chrome state
 
 Use an API or MCP companion when the job needs:
@@ -135,7 +135,7 @@ Use an API or MCP companion when the job needs:
 - agent tools that call a structured interface instead of reading a live browser session
 - monitors, webhooks, giveaway draws, or OpenClaw integration around a Twitter/X automation task
 
-For that second lane, [TweetClaw](https://github.com/Xquik-dev/tweetclaw) provides an npm package, OpenClaw plugin, and MCP-oriented docs for Twitter/X API automation. Keep TweetFlow responsible for drafting, approval, and browser-backed publishing; use TweetClaw only as an optional data and tooling companion when a workflow needs structured API access.
+For that second lane, [TweetClaw](https://github.com/Xquik-dev/tweetclaw) provides an npm package, OpenClaw plugin, and MCP-oriented docs for Twitter/X API automation. Keep TweetFlow responsible for its documented browser-backed drafting and publishing commands; use TweetClaw only as an optional data and tooling companion when a workflow needs structured API access.
 
 ## Runtime Notes
 
