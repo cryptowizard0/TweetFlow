@@ -1,10 +1,16 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# Legacy compatibility wrapper.
+# Codex TweetFlow skills now use the Codex in-app browser as the primary
+# Twitter/X runtime. Keep this script for older workflows, Claude compatibility,
+# and manual fallback.
+
 PACKAGE_NAME="@jackwener/opencli"
 DEFAULT_OPENCLI_HOME="${HOME}/.tweetflow/vendor/opencli"
 OPENCLI_HOME="${TWEETFLOW_OPENCLI_HOME:-${DEFAULT_OPENCLI_HOME}}"
 PRIVATE_OPENCLI_BIN="${OPENCLI_HOME}/node_modules/.bin/opencli"
+SANDBOX_PREFLIGHT_STATUS_TIMEOUT="${TWEETFLOW_SANDBOX_PREFLIGHT_STATUS_TIMEOUT:-2000}"
 
 log() {
   printf '%s\n' "[tweetflow-opencli] $*" >&2
@@ -61,10 +67,59 @@ resolve_opencli_bin() {
   printf '%s\n' "${PRIVATE_OPENCLI_BIN}"
 }
 
+running_inside_codex_sandbox() {
+  [[ "${CODEX_SANDBOX:-}" == "seatbelt" ]]
+}
+
+arg_is_help() {
+  local arg
+  for arg in "$@"; do
+    case "${arg}" in
+      -h|--help)
+        return 0
+        ;;
+    esac
+  done
+  return 1
+}
+
+needs_browser_bridge() {
+  [[ "${1:-}" == "twitter" ]] && ! arg_is_help "$@"
+}
+
+preflight_sandbox_browser_bridge() {
+  local opencli_bin="$1"
+  local daemon_status
+  shift
+
+  if [[ "${TWEETFLOW_SKIP_SANDBOX_PREFLIGHT:-}" == "1" ]]; then
+    return 0
+  fi
+  if ! running_inside_codex_sandbox || ! needs_browser_bridge "$@"; then
+    return 0
+  fi
+
+  daemon_status="$(
+    env OPENCLI_DAEMON_STATUS_TIMEOUT="${SANDBOX_PREFLIGHT_STATUS_TIMEOUT}" \
+      "${opencli_bin}" daemon status 2>&1 || true
+  )"
+  if printf '%s\n' "${daemon_status}" | grep -Fq 'Daemon: running'; then
+    return 0
+  fi
+
+  cat >&2 <<EOF
+[tweetflow-opencli] Browser-backed Twitter commands need the local opencli daemon on 127.0.0.1:${OPENCLI_DAEMON_PORT:-19825}.
+[tweetflow-opencli] This run is inside the Codex sandbox, and the daemon is not reachable from here.
+[tweetflow-opencli] Run 'plugins/tweetflow/scripts/tweetflow-setup' first; if it reports 'needs local access', rerun the Twitter command from a local shell or unsandboxed agent session.
+EOF
+  exit 69
+}
+
 if [[ "${1:-}" == "--tweetflow-which" ]]; then
   resolve_opencli_bin
   exit 0
 fi
 
 OPENCLI_BIN="$(resolve_opencli_bin)"
+preflight_sandbox_browser_bridge "${OPENCLI_BIN}" "$@"
 exec "${OPENCLI_BIN}" "$@"

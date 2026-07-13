@@ -2,13 +2,13 @@
 
 TweetFlow is a plugin repository for Codex and Claude Code that helps automate Twitter/X workflows. It turns repetitive tasks such as checking runtime health, scanning the timeline, selecting engagement targets, drafting replies, and posting quote-style commentary into reusable skills.
 
-It runs on top of `opencli` and uses the wrapper scripts in this repository to standardize browser-backed actions. On first use, it can auto-install `@jackwener/opencli`, making it practical to manage Twitter/X activity with a repeatable workflow instead of manual setup every time.
+Codex workflows use the Codex in-app browser as the primary runtime for reading, liking, replying, and posting on X/Twitter. The repository still keeps `opencli` wrapper scripts for older workflows, Claude compatibility, and manual fallback.
 
 ## Project Overview
 
 TweetFlow is designed to make automated Twitter/X management more practical across a few common tasks:
 
-- Automatically check whether the local browser automation environment is ready
+- Automatically check whether the Codex in-app browser is signed in to X
 - Read the timeline and identify better tweets to engage with
 - Draft replies that feel specific and human rather than templated
 - Turn a single tweet into a short quote-style post with a clear point of view
@@ -16,7 +16,7 @@ TweetFlow is designed to make automated Twitter/X management more practical acro
 
 The main implementation lives under `plugins/tweetflow/`:
 
-- `scripts/` contains the `tweetflow-setup` and `tweetflow-opencli` wrapper scripts
+- `scripts/` contains legacy `tweetflow-setup` and `tweetflow-opencli` wrapper scripts
 - `skills/` contains the reusable Twitter/X workflow skills
 - `.codex-plugin/` and `.claude-plugin/` provide the plugin entrypoints for the two runtimes
 
@@ -37,31 +37,34 @@ The main TweetFlow skills are:
 
 | Skill | What it does | Best used for |
 | --- | --- | --- |
-| `tweetflow-setup` | Installs or checks `opencli`, then verifies Browser Bridge, Chrome, and X login readiness | First-time setup on a new machine, or when browser automation starts failing |
-| `tweet-reply-top3` | Reads the latest 50 timeline tweets, picks the best 3 engagement opportunities, drafts replies, and selects 1 tweet for quote-style commentary | Maintaining account activity and improving engagement efficiency |
+| `tweetflow-setup` | Checks that the Codex in-app browser can open `x.com/home` with a signed-in timeline | First-time setup on a new machine, or when browser automation starts failing |
+| `tweet-reply-top3` | Reads the latest 50 timeline tweets in the in-app browser, picks the best 3 engagement opportunities, drafts replies, likes/replies, and selects 1 tweet for quote-style commentary | Maintaining account activity and improving engagement efficiency |
 | `tweet-reply-top3-english-only` | Same workflow as `tweet-reply-top3`, but restricted to English-language engagement | English-only account workflows |
-| `tweet-quote-commentary` | Reads a specific tweet URL, extracts the source idea, and drafts a short quote-style commentary with a clear judgment | Reacting to a single tweet with a concise, opinionated take |
+| `tweet-quote-commentary` | Reads a specific tweet URL in the in-app browser, extracts the source idea, drafts a short quote-style commentary, and posts it with the source URL | Reacting to a single tweet with a concise, opinionated take |
 | `cross-project-adapter-migration` | Imports commands from an external CLI project into OpenCLI adapters | Adapter migration work across projects |
 
-## First Run
+## First Run in Codex
 
-From the repository root:
+Open the Codex in-app browser and visit:
+
+```text
+https://x.com/home
+```
+
+TweetFlow is ready when the in-app browser shows the signed-in home timeline and timeline tweet articles are readable. If X shows a login page, sign in inside the in-app browser first.
+
+## Legacy OpenCLI Scripts
+
+The repository still includes legacy opencli scripts:
 
 ```bash
 ./plugins/tweetflow/scripts/tweetflow-setup
+./plugins/tweetflow/scripts/tweetflow-opencli
 ```
 
-This script will:
+These scripts are retained for older workflows, Claude compatibility, and manual fallback. They may auto-install `opencli`, check the Browser Bridge, and report statuses such as `ready`, `needs browser bridge`, `needs local access`, or `needs login`.
 
-- auto-install `opencli` if it is missing
-- run `opencli doctor --live`
-- report statuses such as `ready`, `needs browser bridge`, or `needs login`
-
-Before running browser-backed actions, make sure:
-
-- Chrome is running locally
-- the `opencli` Browser Bridge extension is installed and connected
-- the target `x.com` account is already logged in within Chrome
+If `tweetflow-setup` reports `needs local access`, the current agent run is sandboxed and cannot bind the local `opencli` daemon port on `127.0.0.1:19825`. Rerun from a normal local shell or an unsandboxed agent session before attempting legacy opencli workflows.
 
 ## Use in Codex
 
@@ -81,9 +84,9 @@ Where:
 
 Once enabled, you can ask Codex to run TweetFlow workflows directly, for example:
 
-- `Run TweetFlow setup and tell me what is missing.`
+- `Check whether the in-app browser is signed in to X.`
 - `Review 50 timeline tweets and draft the top 3 replies.`
-- `Read a tweet URL, write a short judgment, and post it.`
+- `Read a tweet URL, write a short judgment, and post it through the in-app browser.`
 
 ## Use in Claude Code
 
@@ -107,20 +110,21 @@ After loading, TweetFlow skills are available through the `tweetflow` namespace:
 - `/tweetflow:tweet-reply-top3-english-only`
 - `/tweetflow:cross-project-adapter-migration`
 
-Codex and Claude Code share the same `plugins/tweetflow/skills/` and `plugins/tweetflow/scripts/`, so the workflow logic is largely the same across both runtimes. The main difference is how the plugin is loaded.
+Codex and Claude Code share the same `plugins/tweetflow/skills/` and `plugins/tweetflow/scripts/`, but the current primary workflow is Codex-first because it depends on the Codex in-app browser. Claude users can still use the retained legacy opencli scripts where that runtime is available.
 
 ## Workflow Summary
 
 A typical TweetFlow run looks like this:
 
-1. Run `tweetflow-setup` to confirm that `opencli`, Browser Bridge, Chrome, and the X login session are ready.
+1. Confirm the Codex in-app browser can open `https://x.com/home` as a signed-in X session.
 2. Choose a skill based on the task.
 3. Let the skill read the timeline or target tweet and extract context.
 4. Draft replies or quote-style commentary that are short, specific, and opinionated.
-5. Publish replies, likes, or quote-style posts through `tweetflow-opencli` once the content is ready.
+5. Publish replies, likes, or quote-style posts through the in-app browser once the content is ready.
 
 ## Runtime Notes
 
-- Default private install directory: `~/.tweetflow/vendor/opencli`
-- Use `TWEETFLOW_OPENCLI_BIN` to point to an existing `opencli` binary
-- Use `TWEETFLOW_OPENCLI_HOME` to change the private install directory
+- Codex primary runtime: Codex in-app browser
+- Legacy opencli private install directory: `~/.tweetflow/vendor/opencli`
+- Use `TWEETFLOW_OPENCLI_BIN` to point legacy scripts to an existing `opencli` binary
+- Use `TWEETFLOW_OPENCLI_HOME` to change the legacy private install directory

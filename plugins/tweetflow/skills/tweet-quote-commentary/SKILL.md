@@ -1,60 +1,40 @@
 ---
 name: tweet-quote-commentary
-description: Read a specific Twitter/X post from a tweet URL, extract the original tweet text, draft a short quote-style commentary with a clear judgment, and publish it through TweetFlow's runtime wrapper. Use when Codex needs to turn one tweet URL into a concise quote-like post, especially for architecture breakdowns, trend judgments, or other high-signal reactions that should add analysis rather than repeat the source.
+description: Use the Codex in-app browser to read a specific Twitter/X post from a tweet URL, extract the original tweet text, draft a short quote-style commentary with a clear judgment, and publish the commentary plus source URL through the X UI.
 ---
 
 # Tweet Quote Commentary
 
 Turn one tweet URL into a quote-style post in three phases: read the source, write a short take, then publish it.
 
-All `opencli` commands in this skill must run through the TweetFlow wrapper:
+## Runtime
 
-```bash
-../../scripts/tweetflow-opencli
-```
+Codex is the primary runtime for this workflow.
 
-For first-time setup, run:
-
-```bash
-../../scripts/tweetflow-setup
-```
+- Use the Codex in-app browser for reading and posting.
+- Do not use `opencli` as the primary path for Twitter/X actions.
+- The legacy `tweetflow-opencli` scripts remain only for old workflows or runtimes that do not expose the Codex in-app browser.
+- If the in-app browser cannot open X as a signed-in user, stop and ask the user to sign in there.
 
 ## Workflow
 
 1. Read the source tweet first.
 
-Run:
+Open the tweet URL directly in the Codex in-app browser. From the visible tweet article, read at least:
 
-```bash
-../../scripts/tweetflow-opencli twitter thread --tweet_id "<tweet-url>" --limit 1 -f json
-```
+- author
+- tweet text
+- status URL
+- timestamp or visible relative time
 
-Use the first row as the source tweet. Read at least:
-- `author`
-- `text`
-- `url`
+If the tweet is a long-form note or article and the visible tweet is truncated, open the visible expansion or article surface before drafting. If the tweet is mainly media with little text, mention that constraint in the commentary rather than pretending there is more substance than there is.
 
-If the returned `text` is empty or obviously truncated for a long-form note/article tweet, fall back to:
-
-```bash
-../../scripts/tweetflow-opencli twitter article "<tweet-url>" -f json
-```
-
-Use `content` as the source text in that case.
-
-If `../../scripts/tweetflow-opencli twitter thread` hangs or does not return promptly, use a direct syndication fetch instead of waiting indefinitely:
-
-```bash
-curl -L --max-time 15 "https://cdn.syndication.twimg.com/tweet-result?id=<status-id>&token=x"
-```
-
-Use the returned `text` field as the source tweet text.
-
-Do not write the quote tweet before reading the source text.
+Do not write the quote-style post before reading the source text.
 
 2. Write a short commentary that adds judgment.
 
 Requirements:
+
 - Add analysis, not paraphrase.
 - Keep it short enough to leave room for the quoted tweet. Prefer 220 characters or fewer.
 - Make one clear point.
@@ -62,37 +42,42 @@ Requirements:
 - Use plain ASCII punctuation in the final post text. Prefer straight apostrophes and quotes; avoid smart quotes, em dashes, and other typographic punctuation.
 - Avoid hashtags, emojis, and filler unless the user explicitly asks for them.
 - Avoid direct insults, engagement bait, and generic praise.
-- If you cannot add a non-obvious point, say so instead of forcing a weak quote tweet.
+- If you cannot add a non-obvious point, say so instead of forcing a weak quote-style post.
 
 Use one of the templates in [references/templates.md](references/templates.md) when it helps. Adapt the wording to the source; do not keep placeholder labels.
 
-3. Post the commentary as a normal tweet plus the source URL.
+3. Unless the user explicitly asked for fully automatic posting, present the source tweet summary and drafted commentary for confirmation before posting.
 
-Run:
+4. Post the commentary as a normal X post plus the source URL.
 
-```bash
-../../scripts/tweetflow-opencli twitter post -v --text "<your-commentary>\\n\\n<tweet-url>"
+Use the X main composer or `https://x.com/compose/post`. Fill exactly:
+
+```text
+<your-commentary>
+
+<tweet-url>
 ```
 
-Use literal `\\n\\n` inside the CLI string instead of shell multiline input. Always pass the text as one shell string. This is the only publishing path for this skill because it is currently more reliable than the dedicated quote composer.
-
-If posting fails, stop and inspect the result. Do not retry through `../../scripts/tweetflow-opencli twitter quote`. Before any retry, check your profile timeline to ensure a partial, empty, or quote-only post was not already created.
+Verify the composer contains the full commentary and URL before clicking the final Post button. If posting fails, stop and inspect the result. Do not retry automatically. Before any retry, check your profile timeline to ensure a partial, empty, or duplicate post was not already created.
 
 ## Writing Standard
 
 Favor commentary that does one of these:
+
 - Identify the deeper constraint behind the tweet.
 - Separate the surface signal from the real shift.
 - Explain why the observation matters now.
 - Compress the point into a sharper frame than the original tweet.
 
 Good outcomes:
+
 - Short
 - Specific
 - Opinionated
 - Legible on first read
 
 Bad outcomes:
+
 - Merely restating the tweet
 - Listing obvious facts
 - Sounding like generic AI summary text
@@ -100,8 +85,6 @@ Bad outcomes:
 
 ## Fallbacks
 
-If `../../scripts/tweetflow-opencli twitter thread` and `../../scripts/tweetflow-opencli twitter article` both fail, open the tweet URL directly in the browser and read the visible tweet text before drafting.
-
-If the tweet is mainly media with little text, mention that constraint in the commentary rather than pretending there is more substance than there is.
+If the in-app browser cannot access the tweet, stop and explain the blocker. Do not switch to an external source for authenticated or private content.
 
 If the generated commentary is too long, cut examples before cutting the core claim.

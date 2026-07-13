@@ -1,9 +1,20 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# Legacy compatibility setup.
+# Codex TweetFlow skills now use the Codex in-app browser as the primary
+# Twitter/X runtime. Keep this script for older workflows, Claude compatibility,
+# and manual fallback.
+
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-WRAPPER="${SCRIPT_DIR}/tweetflow-opencli"
+WRAPPER="${TWEETFLOW_OPENCLI_WRAPPER:-${SCRIPT_DIR}/tweetflow-opencli}"
 BRIDGE_EXTENSION_URL="https://github.com/jackwener/opencli/releases"
+DOCTOR_TIMEOUT="${TWEETFLOW_SETUP_DOCTOR_TIMEOUT:-20}"
+TIMELINE_TIMEOUT="${TWEETFLOW_SETUP_TIMELINE_TIMEOUT:-45}"
+SETUP_OPENCLI_DAEMON_SPAWN_TIMEOUT="${OPENCLI_DAEMON_SPAWN_TIMEOUT:-15000}"
+SETUP_OPENCLI_DAEMON_STATUS_TIMEOUT="${OPENCLI_DAEMON_STATUS_TIMEOUT:-5000}"
+SETUP_OPENCLI_BROWSER_CONNECT_TIMEOUT="${OPENCLI_BROWSER_CONNECT_TIMEOUT:-15}"
+SETUP_OPENCLI_BROWSER_COMMAND_TIMEOUT="${OPENCLI_BROWSER_COMMAND_TIMEOUT:-45}"
 
 print_header() {
   printf '%s\n' "TweetFlow setup"
@@ -17,8 +28,84 @@ print_status() {
   exit "${code}"
 }
 
+running_inside_codex_sandbox() {
+  [[ "${CODEX_SANDBOX:-}" == "seatbelt" ]]
+}
+
+doctor_hit_sandbox_daemon_block() {
+  local doctor_plain="$1"
+  running_inside_codex_sandbox \
+    && printf '%s\n' "${doctor_plain}" | grep -Fq 'Failed to start opencli daemon'
+}
+
 strip_ansi() {
   sed -E $'s/\x1B\\[[0-9;]*[mK]//g'
+}
+
+doctor_supports_live_flag() {
+  set +e
+  local help_output
+  help_output="$("${WRAPPER}" doctor --help 2>&1)"
+  local status=$?
+  set -e
+  if [[ "${status}" -ne 0 ]]; then
+    return 1
+  fi
+  printf '%s\n' "${help_output}" | grep -Fq -- '--live'
+}
+
+run_wrapper_with_timeout() {
+  local timeout_s="$1"
+  shift
+  local stdout_file
+  local stderr_file
+  local timeout_flag
+  local cmd_pid
+  local watchdog_pid
+  local cmd_status
+
+  stdout_file="$(mktemp)"
+  stderr_file="$(mktemp)"
+  timeout_flag="$(mktemp)"
+  rm -f "${timeout_flag}"
+
+  env \
+    OPENCLI_DAEMON_SPAWN_TIMEOUT="${SETUP_OPENCLI_DAEMON_SPAWN_TIMEOUT}" \
+    OPENCLI_DAEMON_STATUS_TIMEOUT="${SETUP_OPENCLI_DAEMON_STATUS_TIMEOUT}" \
+    OPENCLI_BROWSER_CONNECT_TIMEOUT="${SETUP_OPENCLI_BROWSER_CONNECT_TIMEOUT}" \
+    OPENCLI_BROWSER_COMMAND_TIMEOUT="${SETUP_OPENCLI_BROWSER_COMMAND_TIMEOUT}" \
+    "$@" >"${stdout_file}" 2>"${stderr_file}" &
+  cmd_pid=$!
+
+  (
+    sleep "${timeout_s}"
+    if kill -0 "${cmd_pid}" 2>/dev/null; then
+      : >"${timeout_flag}"
+      kill -TERM "${cmd_pid}" 2>/dev/null || true
+      sleep 1
+      kill -KILL "${cmd_pid}" 2>/dev/null || true
+    fi
+  ) &
+  watchdog_pid=$!
+
+  set +e
+  wait "${cmd_pid}"
+  cmd_status=$?
+  set -e
+
+  kill "${watchdog_pid}" 2>/dev/null || true
+  wait "${watchdog_pid}" 2>/dev/null || true
+
+  cat "${stdout_file}"
+  cat "${stderr_file}" >&2
+
+  rm -f "${stdout_file}" "${stderr_file}"
+  if [[ -f "${timeout_flag}" ]]; then
+    rm -f "${timeout_flag}"
+    return 124
+  fi
+  rm -f "${timeout_flag}"
+  return "${cmd_status}"
 }
 
 print_header
@@ -30,12 +117,60 @@ fi
 printf '%s\n' "Using opencli: ${OPENCLI_BIN}"
 printf '%s\n' ""
 
-printf '%s\n' "Running opencli doctor --live..."
-DOCTOR_OUTPUT="$("${WRAPPER}" doctor --live 2>&1 || true)"
+DOCTOR_ARGS=(doctor)
+DOCTOR_LABEL="opencli doctor"
+if doctor_supports_live_flag; then
+  DOCTOR_ARGS+=(--live)
+  DOCTOR_LABEL="opencli doctor --live"
+fi
+
+printf '%s\n' "Running ${DOCTOR_LABEL}..."
+set +e
+DOCTOR_OUTPUT="$(run_wrapper_with_timeout "${DOCTOR_TIMEOUT}" "${WRAPPER}" "${DOCTOR_ARGS[@]}" 2>&1)"
+DOCTOR_STATUS=$?
+set -e
 printf '%s\n' "${DOCTOR_OUTPUT}"
 printf '%s\n' ""
 
+if [[ "${DOCTOR_STATUS}" -eq 124 ]]; then
+  printf '%s\n' "${DOCTOR_LABEL} timed out after ${DOCTOR_TIMEOUT}s."
+  printf '%s\n' "TweetFlow could not confirm browser connectivity in time."
+  print_status 2 "needs browser bridge"
+fi
+
 DOCTOR_PLAIN="$(printf '%s\n' "${DOCTOR_OUTPUT}" | strip_ansi)"
+
+if doctor_hit_sandbox_daemon_block "${DOCTOR_PLAIN}"; then
+  printf '%s\n' "TweetFlow detected a sandboxed run that cannot start the local opencli daemon."
+  printf '%s\n' "The opencli browser bridge needs to listen on 127.0.0.1:${OPENCLI_DAEMON_PORT:-19825}, but this environment blocks that bind."
+  printf '%s\n' "Rerun TweetFlow from a local shell outside the Codex sandbox before attempting browser-backed actions."
+  print_status 4 "needs local access"
+fi
+
+if printf '%s\n' "${DOCTOR_PLAIN}" | grep -Fq 'Stale daemon detected:'; then
+  printf '%s\n' "Detected a stale opencli daemon. Restarting it once..."
+  set +e
+  RESTART_OUTPUT="$(run_wrapper_with_timeout "${DOCTOR_TIMEOUT}" "${WRAPPER}" daemon restart 2>&1)"
+  RESTART_STATUS=$?
+  set -e
+  printf '%s\n' "${RESTART_OUTPUT}"
+  printf '%s\n' ""
+  if [[ "${RESTART_STATUS}" -eq 0 ]]; then
+    printf '%s\n' "Re-running ${DOCTOR_LABEL} after daemon restart..."
+    set +e
+    DOCTOR_OUTPUT="$(run_wrapper_with_timeout "${DOCTOR_TIMEOUT}" "${WRAPPER}" "${DOCTOR_ARGS[@]}" 2>&1)"
+    DOCTOR_STATUS=$?
+    set -e
+    printf '%s\n' "${DOCTOR_OUTPUT}"
+    printf '%s\n' ""
+    if [[ "${DOCTOR_STATUS}" -eq 124 ]]; then
+      printf '%s\n' "${DOCTOR_LABEL} timed out after ${DOCTOR_TIMEOUT}s."
+      printf '%s\n' "TweetFlow could not confirm browser connectivity in time."
+      print_status 2 "needs browser bridge"
+    fi
+    DOCTOR_PLAIN="$(printf '%s\n' "${DOCTOR_OUTPUT}" | strip_ansi)"
+  fi
+fi
 
 if ! printf '%s\n' "${DOCTOR_PLAIN}" | grep -Fq "[OK] Extension: connected"; then
   printf '%s\n' "TweetFlow still needs the Browser Bridge."
@@ -53,7 +188,16 @@ if ! printf '%s\n' "${DOCTOR_PLAIN}" | grep -Fq "[OK] Connectivity:"; then
 fi
 
 printf '%s\n' "Checking x.com login state..."
-if ! TIMELINE_OUTPUT="$("${WRAPPER}" twitter timeline --limit 1 -f json 2>&1)"; then
+set +e
+TIMELINE_OUTPUT="$(run_wrapper_with_timeout "${TIMELINE_TIMEOUT}" "${WRAPPER}" twitter timeline --limit 1 -f json 2>&1)"
+TIMELINE_STATUS=$?
+set -e
+if [[ "${TIMELINE_STATUS}" -eq 124 ]]; then
+  printf '%s\n' "opencli twitter timeline --limit 1 -f json timed out after ${TIMELINE_TIMEOUT}s." >&2
+  printf '%s\n' "TweetFlow can reach the browser bridge, but X did not respond in time." >&2
+  print_status 3 "needs login"
+fi
+if [[ "${TIMELINE_STATUS}" -ne 0 ]]; then
   printf '%s\n' "${TIMELINE_OUTPUT}" >&2
   printf '%s\n' "TweetFlow can reach the browser, but the Twitter/X session is not ready."
   printf '%s\n' "Open x.com in Chrome, sign in, then rerun tweetflow-setup."
