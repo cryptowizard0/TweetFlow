@@ -36,7 +36,9 @@ Do not write the quote-style post before reading the source text.
 Requirements:
 
 - Add analysis, not paraphrase.
-- Keep it short enough to leave room for the quoted tweet. Prefer 220 characters or fewer.
+- Keep it short enough to leave room for the quoted tweet.
+- Use 80-180 characters by default.
+- Stay under 220 characters unless the source genuinely deserves a deeper take.
 - Make one clear point.
 - Match the source language. If the source tweet is in English, write the commentary in English. If the source tweet is in Chinese, write the commentary in Chinese.
 - Use plain ASCII punctuation in the final post text. Prefer straight apostrophes and quotes; avoid smart quotes, em dashes, and other typographic punctuation.
@@ -44,7 +46,14 @@ Requirements:
 - Avoid direct insults, engagement bait, and generic praise.
 - If you cannot add a non-obvious point, say so instead of forcing a weak quote-style post.
 
-Use one of the templates in [references/templates.md](references/templates.md) when it helps. Adapt the wording to the source; do not keep placeholder labels.
+Style constraints:
+
+- Write like a person with a clear take, not like an analyst summarizing a memo.
+- Prefer concrete nouns from the source tweet over abstract labels.
+- Avoid generic AI-style openers such as "Fascinating framing", "This is a crucial reality check", "Great point", "Well framed", or "Exactly".
+- Do not repeatedly use abstract phrases such as "the real shift", "not just X but Y", "deeper constraint", "leverage", "substrate", "runtime", and "workflow" unless those words are directly tied to the source.
+
+Use one of the patterns in [references/templates.md](references/templates.md) only when it helps. Compress or rewrite the pattern to fit the source; do not keep placeholder labels.
 
 3. Unless the user explicitly asked for fully automatic posting, present the source tweet summary and drafted commentary for confirmation before posting.
 
@@ -64,9 +73,9 @@ Verify the composer contains the full commentary and URL before clicking the fin
 
 Favor commentary that does one of these:
 
-- Identify the deeper constraint behind the tweet.
-- Separate the surface signal from the real shift.
-- Explain why the observation matters now.
+- Identify one concrete constraint behind the tweet.
+- Correct a surface-level reading with a more specific implication.
+- Explain why the observation changes a decision now.
 - Compress the point into a sharper frame than the original tweet.
 
 Good outcomes:
@@ -75,6 +84,7 @@ Good outcomes:
 - Specific
 - Opinionated
 - Legible on first read
+- Natural enough that it could have been typed directly after reading the source tweet
 
 Bad outcomes:
 
@@ -82,6 +92,7 @@ Bad outcomes:
 - Listing obvious facts
 - Sounding like generic AI summary text
 - Using three ideas when one would be stronger
+- Forcing a grand trend frame onto a lightweight tweet
 
 ## Fallbacks
 

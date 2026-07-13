@@ -44,6 +44,7 @@ Scroll incrementally until 50 unique tweet URLs have been collected, or until re
 - recent and conversational
 - from accounts the user likely wants to engage with
 - likely to benefit from a short, useful, non-spammy reply
+- specific enough that a reply can mention one concrete detail from the tweet
 - not obviously sensitive, hostile, or high-risk
 
 4. Exclude tweets that are poor reply targets:
@@ -52,6 +53,7 @@ Scroll incrementally until 50 unique tweet URLs have been collected, or until re
 - ads, giveaways, ragebait, or engagement farming
 - highly sensitive political, legal, medical, or personal topics unless the user explicitly wants that
 - tweets where a reply would likely look generic or low-value
+- tweets where the only natural response is generic praise
 
 5. Select the top 3 English-language tweets.
 
@@ -60,10 +62,17 @@ Scroll incrementally until 50 unique tweet URLs have been collected, or until re
 7. Draft one reply for each selected tweet. Replies should usually be:
 
 - in English
-- short
+- 45-120 characters by default
+- 160 characters maximum unless the source is unusually substantive
+- one sentence, or two very short sentences
 - specific to the tweet
-- additive rather than generic praise
+- additive rather than generic praise: add a concrete implication, caveat, question, or narrower framing
+- conversational; it should read like a person replying, not an analyst summarizing
 - safe to post publicly
+
+Do not over-explain normal replies. Avoid generic AI-style openers such as "Love this", "Fascinating framing", "This is a crucial reality check", "Great point", "Well framed", or "Exactly" unless the rest of the reply is sharply specific. Avoid repeatedly using abstract phrases such as "the real shift", "not just X but Y", "deeper constraint", "leverage", "substrate", "runtime", and "workflow" unless those words are directly tied to the tweet.
+
+Use a longer reply only when the source tweet is technical or unusually deep and the reply adds a non-obvious point. Even then, keep it under 220 characters.
 
 8. Read the chosen quote target before drafting. Open the selected tweet URL in the in-app browser and read the visible source tweet. If the tweet is a long-form note or article and the visible tweet is truncated, open the visible expansion or article surface before drafting.
 
@@ -72,50 +81,33 @@ Scroll incrementally until 50 unique tweet URLs have been collected, or until re
 - be in English
 - add analysis, not paraphrase
 - keep one clear point
-- stay short enough to leave room for the quoted tweet, preferably 220 characters or fewer
+- be 80-180 characters by default
+- stay under 220 characters unless the source genuinely deserves a deeper take
 - use plain ASCII punctuation
 - avoid hashtags, emojis, filler, and generic praise unless the user explicitly asks for them
 
 Favor commentary that does one of these:
 
-- identify the deeper constraint behind the tweet
-- separate the surface signal from the real shift
-- explain why the observation matters now
+- identify one concrete constraint behind the tweet
+- correct a surface-level reading with a more specific implication
+- explain why the observation changes a decision now
 - compress the point into a sharper frame than the original tweet
 
-Use one of these default templates when it helps, but adapt the wording to the source:
+Use these patterns only when they fit the source. Compress them instead of preserving the full structure:
 
-Template 1: architecture breakdown
-
-```text
-This is actually a <higher-order underlying issue>.
-
-What matters:
-- Layer 1: ...
-- Layer 2: ...
-- Layer 3: ...
-
-Most people only see <surface layer>.
-
-The real leverage is <your judgment>.
-```
-
-Template 2: trend judgment
+Pattern 1: concrete correction
 
 ```text
-The market is focusing on <surface signal>.
-
-But the real shift is <core change>.
-
-Why:
-- ...
-- ...
-- ...
-
-This will matter because <implication>.
+The important part is not <surface>. It is <specific constraint or implication>.
 ```
 
-Keep the quote-specific commentary tied to the source tweet. Do not sound like a generic motivational post. If all 3 selected tweets are weak quote targets, say so instead of forcing a quote.
+Pattern 2: practical implication
+
+```text
+If <source claim> is right, then <practical consequence>. That changes <one concrete decision>.
+```
+
+Keep the quote-specific commentary tied to the source tweet. Do not sound like a generic motivational post or a generic AI summary. If all 3 selected tweets are weak quote targets, say so instead of forcing a quote.
 
 10. Unless the user explicitly asked for fully automatic posting, present:
 

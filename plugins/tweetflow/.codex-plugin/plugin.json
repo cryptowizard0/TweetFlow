@@ -1,6 +1,6 @@
 {
   "name": "tweetflow",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Twitter/X workflow skills that use the Codex in-app browser for reading, liking, replying, and posting.",
   "author": {
     "name": "Webber Gao",
