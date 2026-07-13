@@ -32,6 +32,36 @@ assert_no_legacy_claims() {
   done
 }
 
+assert_valid_skill_frontmatter() {
+  local file="$1"
+  local error
+
+  if ! error="$(python3 - "${file}" <<'PY'
+from pathlib import Path
+import sys
+
+lines = Path(sys.argv[1]).read_text(encoding="utf-8").splitlines()
+if not lines or lines[0] != "---":
+    print("missing opening frontmatter")
+    raise SystemExit(1)
+
+try:
+    closing = lines.index("---", 1)
+except ValueError:
+    print("missing closing frontmatter")
+    raise SystemExit(1)
+
+frontmatter = lines[1:closing]
+for field in ("name", "description"):
+    if not any(line.startswith(f"{field}:") and line.split(":", 1)[1].strip() for line in frontmatter):
+        print(f"missing or empty frontmatter {field}")
+        raise SystemExit(1)
+PY
+  )"; then
+    fail "${error}: ${file#"${ROOT_DIR}/"}"
+  fi
+}
+
 assert_exists "${MANIFEST}"
 
 version="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["version"])' "${MANIFEST}")"
@@ -60,12 +90,17 @@ CANONICAL_REPLY="${SKILLS_DIR}/tweet-reply-top3/SKILL.md"
 ENGLISH_REPLY="${SKILLS_DIR}/tweet-reply-top3-english-only/SKILL.md"
 QUOTE_SKILL="${SKILLS_DIR}/tweet-quote-commentary/SKILL.md"
 
+expected_skills="$(printf '%s\n' \
+  'plugins/tweetflow/skills/tweet-quote-commentary/SKILL.md' \
+  'plugins/tweetflow/skills/tweet-reply-top3-english-only/SKILL.md' \
+  'plugins/tweetflow/skills/tweet-reply-top3/SKILL.md' \
+  'plugins/tweetflow/skills/tweetflow-setup/SKILL.md')"
+actual_skills="$(find "${SKILLS_DIR}" -name SKILL.md -type f | sed "s#^${ROOT_DIR}/##" | sort)"
+[[ "${actual_skills}" == "${expected_skills}" ]] \
+  || fail "active skill surface differs from the expected four SKILL.md files"
+
 while IFS= read -r skill; do
-  [[ "$(sed -n '1p' "${skill}")" == "---" ]] || fail "missing opening frontmatter: ${skill#"${ROOT_DIR}/"}"
-  awk 'NR == 1 { next } /^---$/ { exit } /^name: / { found = 1 } END { exit found ? 0 : 1 }' "${skill}" \
-    || fail "missing frontmatter name: ${skill#"${ROOT_DIR}/"}"
-  awk 'NR == 1 { next } /^---$/ { exit } /^description: / { found = 1 } END { exit found ? 0 : 1 }' "${skill}" \
-    || fail "missing frontmatter description: ${skill#"${ROOT_DIR}/"}"
+  assert_valid_skill_frontmatter "${skill}"
   if grep -Eiq 'Claude|opencli|Browser Bridge|cross-project-adapter-migration' "${skill}"; then
     fail "legacy runtime claim remains in ${skill#"${ROOT_DIR}/"}"
   fi
@@ -83,6 +118,7 @@ assert_contains "${CANONICAL_REPLY}" 'existing reply from the user'
 assert_contains "${CANONICAL_REPLY}" '40-90 characters'
 assert_contains "${CANONICAL_REPLY}" '110 characters'
 assert_contains "${CANONICAL_REPLY}" 'over-limit state'
+assert_contains "${CANONICAL_REPLY}" "After any failed or ambiguous like, reply, or post, stop immediately. Before offering any retry, inspect both the target tweet and the user's profile for partial or duplicate results. Never retry automatically."
 
 assert_contains "${QUOTE_SKILL}" 'before clicking Post'
 assert_contains "${QUOTE_SKILL}" '40-90 characters'

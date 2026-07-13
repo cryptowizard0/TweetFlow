@@ -121,6 +121,8 @@ Get confirmation for that complete plan before any like, reply, or post. Approva
 
 Before each write, reopen or inspect the target and verify that the visible tweet URL and author match the approved action. If either identity check fails, stop without clicking.
 
+After any failed or ambiguous like, reply, or post, stop immediately. Before offering any retry, inspect both the target tweet and the user's profile for partial or duplicate results. Never retry automatically.
+
 11. Like each selected tweet in the in-app browser.
 
 Open each tweet URL or use its timeline article. Locate the like control with `data-testid="like"` and click it. Verify that the tweet is no longer showing the unliked state, such as by checking for `data-testid="unlike"` or an equivalent visible liked state. If the tweet is already liked, record that and continue.
