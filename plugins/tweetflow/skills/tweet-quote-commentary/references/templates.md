@@ -1,44 +1,35 @@
-# Quote Templates
+# Quote Patterns
 
-Use these templates as starting points, not rigid output formats. Compress or rewrite them to fit the source tweet.
+Use these as compact patterns, not rigid templates. Most quote posts should be one short paragraph or two short lines.
 
-## Template 1: Architecture Breakdown
-
-```text
-This is actually a <higher-order underlying issue>.
-
-What matters:
-- Layer 1: ...
-- Layer 2: ...
-- Layer 3: ...
-
-Most people only see <surface layer>.
-
-The real leverage is <your judgment>.
-```
-
-Use when the tweet describes a product decision, system problem, infra pattern, org issue, or execution tradeoff.
-
-## Template 2: Trend Judgment
+## Pattern 1: Concrete Correction
 
 ```text
-The market is focusing on <surface signal>.
-
-But the real shift is <core change>.
-
-Why:
-- ...
-- ...
-- ...
-
-This will matter because <implication>.
+The important part is not <surface>. It is <specific constraint or implication>.
 ```
 
-Use when the tweet points at a launch, metric move, funding event, hiring wave, model release, policy change, or other directional signal.
+Use when the tweet is being framed around the wrong thing.
+
+## Pattern 2: Practical Implication
+
+```text
+If <source claim> is right, then <practical consequence>. That changes <one concrete decision>.
+```
+
+Use when the tweet points to a real change in behavior, economics, tooling, or market structure.
+
+## Pattern 3: Lightweight Agreement
+
+```text
+Yes. <specific detail> is the part people will underestimate.
+```
+
+Use when the source is good but does not need a full analytical frame.
 
 ## Editing Rules
 
 - Delete placeholder brackets before posting.
-- Collapse bullets if the post is getting too long.
+- Do not use bullets unless the source is unusually complex.
 - Prefer one strong implication over multiple weak ones.
-- Keep the final quote tweet natural; it does not need to preserve the exact line breaks of the template.
+- Keep the final quote tweet natural; it does not need to preserve the exact line breaks of the pattern.
+- Avoid generic AI-style openers and repeated abstract phrases.

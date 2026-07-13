@@ -1,7 +1,7 @@
 {
   "name": "tweetflow",
-  "version": "0.1.0",
-  "description": "Twitter/X workflow skills that auto-install opencli on first use and guide browser setup when needed.",
+  "version": "0.3.1",
+  "description": "Codex browser workflows for reading Twitter/X, drafting engagement, and safely publishing approved replies and quote-style posts.",
   "author": {
     "name": "Webber Gao",
     "url": "https://github.com/cryptowizard0"
@@ -9,12 +9,12 @@
   "homepage": "https://github.com/cryptowizard0/TweetFlow",
   "repository": "https://github.com/cryptowizard0/TweetFlow",
   "license": "MIT",
-  "keywords": ["tweetflow", "twitter", "x", "automation", "opencli"],
+  "keywords": ["tweetflow", "twitter", "x", "automation", "browser"],
   "skills": "./skills/",
   "interface": {
     "displayName": "TweetFlow",
-    "shortDescription": "Twitter/X workflow skills with automatic opencli runtime setup.",
-    "longDescription": "TweetFlow auto-installs opencli on first use, exposes reusable Twitter/X workflow skills, and guides Browser Bridge plus login setup for browser-backed actions.",
+    "shortDescription": "Twitter/X workflows for the Codex in-app browser.",
+    "longDescription": "TweetFlow uses the Codex in-app browser to read a signed-in X timeline or tweet URL, draft concise engagement, and perform approved likes, replies, and quote-style posts with target and duplicate checks.",
     "developerName": "Webber Gao",
     "category": "Developer Tools",
     "capabilities": ["Interactive", "Write"],
@@ -22,9 +22,9 @@
     "composerIcon": "./assets/icon.svg",
     "logo": "./assets/logo.svg",
     "defaultPrompt": [
-      "Run TweetFlow setup and tell me what is missing.",
+      "Check whether the in-app browser is signed in to X.",
       "Review 50 timeline tweets and draft the top 3 replies.",
-      "Read a tweet URL, write a short judgment, and post it."
+      "Read a tweet URL, write a short judgment, and post it through the in-app browser."
     ],
     "brandColor": "#0F766E"
   }

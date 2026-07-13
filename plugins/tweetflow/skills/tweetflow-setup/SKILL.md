@@ -1,39 +1,21 @@
 ---
 name: tweetflow-setup
-description: Prepare TweetFlow for first use by auto-installing opencli if needed, checking Browser Bridge connectivity, and verifying the Twitter/X login session.
+description: Prepare TweetFlow for Codex by checking that the in-app browser can open Twitter/X and read an authenticated home timeline.
 ---
 
 # TweetFlow Setup
 
-Use this skill before the first TweetFlow run on a new machine, or whenever browser automation starts failing unexpectedly.
+Use this skill before the first TweetFlow run on a new machine, or when browser automation starts failing.
 
-## What this does
+## Readiness Check
 
-The setup script will:
+1. Open `https://x.com/home` in the Codex in-app browser.
+2. Verify that the URL remains on `x.com` rather than a login or error page.
+3. Verify that the visible page is the signed-in home timeline.
+4. Verify that at least one `article[data-testid="tweet"]` can be read.
 
-- auto-install `opencli` on first use if it is missing
-- run `opencli doctor --live`
-- report whether TweetFlow is `ready`, `needs browser bridge`, or `needs login`
+TweetFlow is ready only when all four checks pass.
 
-## Run
+If X requires authentication, ask the user to sign in directly in the in-app browser, then rerun the readiness check. Do not request credentials in chat.
 
-```bash
-../../scripts/tweetflow-setup
-```
-
-## Interpret the result
-
-- `STATUS: ready`
-  TweetFlow can use browser-backed Twitter/X workflows on this machine.
-
-- `STATUS: needs browser bridge`
-  Install or reconnect the opencli Browser Bridge extension in Chrome, keep Chrome running, then rerun setup.
-
-- `STATUS: needs login`
-  Open `x.com` in Chrome, sign in with the target account, then rerun setup.
-
-## Notes
-
-- The setup flow installs `@jackwener/opencli` into `~/.tweetflow/vendor/opencli` by default.
-- Override the runtime path with `TWEETFLOW_OPENCLI_BIN`.
-- Override the private install directory with `TWEETFLOW_OPENCLI_HOME`.
+If the page is signed in but tweet articles cannot be read, stop and report the visible browser state. Do not proceed to a write workflow until the timeline is readable.
