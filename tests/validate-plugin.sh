@@ -65,7 +65,7 @@ PY
 assert_exists "${MANIFEST}"
 
 version="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["version"])' "${MANIFEST}")"
-[[ "${version}" == "0.3.0" ]] || fail "expected plugin version 0.3.0, got ${version}"
+[[ "${version}" == "0.3.1" ]] || fail "expected plugin version 0.3.1, got ${version}"
 
 assert_missing "${ROOT_DIR}/CLAUDE.md"
 assert_missing "${ROOT_DIR}/plugins/tweetflow/.claude-plugin"
@@ -78,7 +78,7 @@ assert_missing "${ROOT_DIR}/reports/aleabitoreddit-daily.md"
 assert_contains "${ROOT_DIR}/README.md" 'codex plugin marketplace add .'
 assert_contains "${ROOT_DIR}/README.md" 'codex plugin add tweetflow@tweetflow-local'
 assert_contains "${ROOT_DIR}/README.md" 'codex plugin list'
-assert_contains "${ROOT_DIR}/README.md" '0.3.0'
+assert_contains "${ROOT_DIR}/README.md" '0.3.1'
 
 assert_no_legacy_claims \
   "${ROOT_DIR}/README.md" \
@@ -140,7 +140,7 @@ manifest = json.load(open(sys.argv[1], encoding="utf-8"))
 marketplace = json.load(open(sys.argv[2], encoding="utf-8"))
 
 assert manifest["name"] == "tweetflow"
-assert manifest["version"] == "0.3.0"
+assert manifest["version"] == "0.3.1"
 assert manifest["skills"] == "./skills/"
 assert manifest["interface"]["composerIcon"] == "./assets/icon.svg"
 assert manifest["interface"]["logo"] == "./assets/logo.svg"

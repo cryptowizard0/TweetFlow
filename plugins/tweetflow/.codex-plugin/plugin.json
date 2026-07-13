@@ -1,6 +1,6 @@
 {
   "name": "tweetflow",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Codex browser workflows for reading Twitter/X, drafting engagement, and safely publishing approved replies and quote-style posts.",
   "author": {
     "name": "Webber Gao",

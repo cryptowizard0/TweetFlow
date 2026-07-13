@@ -68,4 +68,4 @@ Local plugin installations use a versioned cache. After changing published plugi
 3. Install it again with `codex plugin add tweetflow@tweetflow-local`.
 4. Start a new task and verify the updated skill text.
 
-Current plugin version: `0.3.0`.
+Current plugin version: `0.3.1`.
