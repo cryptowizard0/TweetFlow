@@ -1,7 +1,7 @@
 {
   "name": "tweetflow",
-  "version": "0.2.0",
-  "description": "Twitter/X workflow skills that use the Codex in-app browser for reading, liking, replying, and posting.",
+  "version": "0.3.0",
+  "description": "Codex browser workflows for reading Twitter/X, drafting engagement, and safely publishing approved replies and quote-style posts.",
   "author": {
     "name": "Webber Gao",
     "url": "https://github.com/cryptowizard0"
@@ -13,8 +13,8 @@
   "skills": "./skills/",
   "interface": {
     "displayName": "TweetFlow",
-    "shortDescription": "Twitter/X workflow skills powered by the Codex in-app browser.",
-    "longDescription": "TweetFlow uses the Codex in-app browser to read timelines and tweet pages, draft engagement, and perform likes, replies, and quote-style posts through the X UI. Legacy opencli scripts remain available for older workflows.",
+    "shortDescription": "Twitter/X workflows for the Codex in-app browser.",
+    "longDescription": "TweetFlow uses the Codex in-app browser to read a signed-in X timeline or tweet URL, draft concise engagement, and perform approved likes, replies, and quote-style posts with target and duplicate checks.",
     "developerName": "Webber Gao",
     "category": "Developer Tools",
     "capabilities": ["Interactive", "Write"],
