@@ -89,5 +89,40 @@ assert_contains "${QUOTE_SKILL}" '40-90 characters'
 assert_contains "${QUOTE_SKILL}" '110 characters'
 assert_contains "${QUOTE_SKILL}" 'over-limit state'
 
+MARKETPLACE="${ROOT_DIR}/.agents/plugins/marketplace.json"
+PLUGIN_ROOT="${ROOT_DIR}/plugins/tweetflow"
+CI_WORKFLOW="${ROOT_DIR}/.github/workflows/ci.yml"
+
+python3 -m json.tool "${MANIFEST}" >/dev/null
+python3 -m json.tool "${MARKETPLACE}" >/dev/null
+
+python3 - "${MANIFEST}" "${MARKETPLACE}" <<'PY'
+import json
+import sys
+
+manifest = json.load(open(sys.argv[1], encoding="utf-8"))
+marketplace = json.load(open(sys.argv[2], encoding="utf-8"))
+
+assert manifest["name"] == "tweetflow"
+assert manifest["version"] == "0.3.0"
+assert manifest["skills"] == "./skills/"
+assert manifest["interface"]["composerIcon"] == "./assets/icon.svg"
+assert manifest["interface"]["logo"] == "./assets/logo.svg"
+
+assert marketplace["name"] == "tweetflow-local"
+assert len(marketplace["plugins"]) == 1
+assert marketplace["plugins"][0]["name"] == "tweetflow"
+assert marketplace["plugins"][0]["source"] == {
+    "source": "local",
+    "path": "./plugins/tweetflow",
+}
+PY
+
+assert_exists "${PLUGIN_ROOT}/skills"
+assert_exists "${PLUGIN_ROOT}/assets/icon.svg"
+assert_exists "${PLUGIN_ROOT}/assets/logo.svg"
+assert_exists "${CI_WORKFLOW}"
+assert_contains "${CI_WORKFLOW}" 'tests/validate-plugin.sh'
+
 bash -n "${BASH_SOURCE[0]}"
-printf 'surface ok\n'
+printf 'plugin validation ok\n'
