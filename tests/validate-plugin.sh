@@ -55,5 +55,39 @@ assert_no_legacy_claims \
   "${ROOT_DIR}/AGENTS.md" \
   "${MANIFEST}"
 
+SKILLS_DIR="${ROOT_DIR}/plugins/tweetflow/skills"
+CANONICAL_REPLY="${SKILLS_DIR}/tweet-reply-top3/SKILL.md"
+ENGLISH_REPLY="${SKILLS_DIR}/tweet-reply-top3-english-only/SKILL.md"
+QUOTE_SKILL="${SKILLS_DIR}/tweet-quote-commentary/SKILL.md"
+
+while IFS= read -r skill; do
+  [[ "$(sed -n '1p' "${skill}")" == "---" ]] || fail "missing opening frontmatter: ${skill#"${ROOT_DIR}/"}"
+  awk 'NR == 1 { next } /^---$/ { exit } /^name: / { found = 1 } END { exit found ? 0 : 1 }' "${skill}" \
+    || fail "missing frontmatter name: ${skill#"${ROOT_DIR}/"}"
+  awk 'NR == 1 { next } /^---$/ { exit } /^description: / { found = 1 } END { exit found ? 0 : 1 }' "${skill}" \
+    || fail "missing frontmatter description: ${skill#"${ROOT_DIR}/"}"
+  if grep -Eiq 'Claude|opencli|Browser Bridge|cross-project-adapter-migration' "${skill}"; then
+    fail "legacy runtime claim remains in ${skill#"${ROOT_DIR}/"}"
+  fi
+done < <(find "${SKILLS_DIR}" -name SKILL.md -type f | sort)
+
+assert_contains "${ENGLISH_REPLY}" '../tweet-reply-top3/SKILL.md'
+english_lines="$(wc -l < "${ENGLISH_REPLY}" | tr -d ' ')"
+[[ "${english_lines}" -lt 60 ]] || fail "English-only skill must be a thin wrapper, got ${english_lines} lines"
+if grep -Fq 'article[data-testid="tweet"]' "${ENGLISH_REPLY}"; then
+  fail "English-only skill duplicates the canonical browser workflow"
+fi
+
+assert_contains "${CANONICAL_REPLY}" 'before any like, reply, or post'
+assert_contains "${CANONICAL_REPLY}" 'existing reply from the user'
+assert_contains "${CANONICAL_REPLY}" '40-90 characters'
+assert_contains "${CANONICAL_REPLY}" '110 characters'
+assert_contains "${CANONICAL_REPLY}" 'over-limit state'
+
+assert_contains "${QUOTE_SKILL}" 'before clicking Post'
+assert_contains "${QUOTE_SKILL}" '40-90 characters'
+assert_contains "${QUOTE_SKILL}" '110 characters'
+assert_contains "${QUOTE_SKILL}" 'over-limit state'
+
 bash -n "${BASH_SOURCE[0]}"
 printf 'surface ok\n'

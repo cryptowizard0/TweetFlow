@@ -18,8 +18,6 @@ Use this skill when the user wants to:
 Codex is the primary runtime for this workflow.
 
 - Use the Codex in-app browser for reading, liking, replying, and posting.
-- Do not use `opencli` as the primary path for Twitter/X actions.
-- The legacy `tweetflow-opencli` scripts remain only for old workflows or runtimes that do not expose the Codex in-app browser.
 - If the in-app browser cannot open `https://x.com/home` as a signed-in user, stop and ask the user to sign in there.
 
 ## Steps
@@ -53,6 +51,8 @@ Scroll incrementally until 50 unique tweet URLs have been collected, or until re
 - highly sensitive political, legal, medical, or personal topics unless the user explicitly wants that
 - tweets where a reply would likely look generic or low-value
 - tweets where the only natural response is generic praise
+- tweets that visibly show an existing reply from the user
+- tweets already handled earlier in the same run
 
 5. Select the top 3 tweets.
 
@@ -78,8 +78,10 @@ Use a longer reply only when the source tweet is technical or unusually deep and
 
 - add analysis, not paraphrase
 - keep one clear point
-- be 80-180 characters by default
-- stay under 220 characters unless the source genuinely deserves a deeper take
+- for English commentary, use 80-180 characters by default and stay at or below 220 characters before the source URL
+- for Chinese or CJK-heavy commentary, use 40-90 characters by default and stay at or below 110 characters before the source URL
+- for mixed-language commentary, use the more conservative CJK-heavy guidance
+- treat these raw counts as drafting guidance; the filled X composer is the final length authority
 - match the source tweet language: Chinese source tweets get Chinese commentary; English source tweets get English commentary
 - use plain ASCII punctuation
 - avoid hashtags, emojis, filler, and generic praise unless the user explicitly asks for them
@@ -107,20 +109,25 @@ If <source claim> is right, then <practical consequence>. That changes <one conc
 
 Keep the quote-specific commentary tied to the source tweet. Do not sound like a generic motivational post or a generic AI summary. If all 3 selected tweets are weak quote targets, say so instead of forcing a quote.
 
-10. Unless the user explicitly asked for fully automatic posting, present:
+10. Unless the user explicitly asked for fully automatic execution, present one complete action plan containing:
 
-- the 3 selected tweets
-- the 3 drafted replies
-- the 1 selected quote target
-- the drafted quote-style commentary post
+- the 3 selected tweet URLs
+- every like to send
+- each reply text paired with its target URL
+- the selected quote target
+- the complete quote-style commentary text and source URL
 
-for confirmation before posting.
+Get confirmation for that complete plan before any like, reply, or post. Approval of draft wording alone is not approval to perform writes.
+
+Before each write, reopen or inspect the target and verify that the visible tweet URL and author match the approved action. If either identity check fails, stop without clicking.
 
 11. Like each selected tweet in the in-app browser.
 
 Open each tweet URL or use its timeline article. Locate the like control with `data-testid="like"` and click it. Verify that the tweet is no longer showing the unliked state, such as by checking for `data-testid="unlike"` or an equivalent visible liked state. If the tweet is already liked, record that and continue.
 
 12. Post replies one by one in the in-app browser.
+
+Immediately before replying, check again for an existing reply from the user. If one is visible, skip the new reply and report it. If the existing-reply state cannot be established confidently, stop before replying and report the uncertainty.
 
 For each selected tweet:
 
@@ -135,7 +142,13 @@ Post replies sequentially, not in parallel. If a reply fails, stop and inspect t
 
 13. Post the quote-style commentary as a normal X post plus the source URL.
 
-Use the X main composer or `https://x.com/compose/post`. Fill exactly:
+Use the home timeline composer by default:
+
+1. Open `https://x.com/home`.
+2. Fill the visible main composer.
+3. Verify exactly one composer contains the full text and URL.
+
+Fill exactly:
 
 ```text
 <quote-text>
@@ -143,7 +156,13 @@ Use the X main composer or `https://x.com/compose/post`. Fill exactly:
 <tweet-url>
 ```
 
-Verify the composer contains the full text and URL before clicking the final Post button. Post the quote-style commentary after the replies unless the user asks for a different order.
+Use `https://x.com/compose/post` only as a fallback if the home composer is unavailable. If the compose page shows multiple composers, a disabled `tweetButton`, or stale text after clicking Post, stop and inspect the profile timeline before any retry.
+
+Verify the composer contains the full text and URL. Post the quote-style commentary after the replies unless the user asks for a different order.
+
+After filling the complete commentary, blank line, and source URL, verify that X shows no over-limit state and that the intended Post button is enabled. If the composer is over limit, shorten the commentary and re-check without removing or altering the source URL.
+
+4. Click the enabled `tweetButtonInline`/Post button for that composer.
 
 If posting fails, stop and inspect the result. Do not retry automatically. Before any retry, check the user's profile timeline to ensure a partial, empty, or duplicate post was not already created.
 

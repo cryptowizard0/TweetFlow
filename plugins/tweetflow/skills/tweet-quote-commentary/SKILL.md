@@ -12,8 +12,6 @@ Turn one tweet URL into a quote-style post in three phases: read the source, wri
 Codex is the primary runtime for this workflow.
 
 - Use the Codex in-app browser for reading and posting.
-- Do not use `opencli` as the primary path for Twitter/X actions.
-- The legacy `tweetflow-opencli` scripts remain only for old workflows or runtimes that do not expose the Codex in-app browser.
 - If the in-app browser cannot open X as a signed-in user, stop and ask the user to sign in there.
 
 ## Workflow
@@ -37,8 +35,10 @@ Requirements:
 
 - Add analysis, not paraphrase.
 - Keep it short enough to leave room for the quoted tweet.
-- Use 80-180 characters by default.
-- Stay under 220 characters unless the source genuinely deserves a deeper take.
+- for English commentary, use 80-180 characters by default and stay at or below 220 characters before the source URL
+- for Chinese or CJK-heavy commentary, use 40-90 characters by default and stay at or below 110 characters before the source URL
+- for mixed-language commentary, use the more conservative CJK-heavy guidance
+- treat these raw counts as drafting guidance; the filled X composer is the final length authority
 - Make one clear point.
 - Match the source language. If the source tweet is in English, write the commentary in English. If the source tweet is in Chinese, write the commentary in Chinese.
 - Use plain ASCII punctuation in the final post text. Prefer straight apostrophes and quotes; avoid smart quotes, em dashes, and other typographic punctuation.
@@ -55,11 +55,19 @@ Style constraints:
 
 Use one of the patterns in [references/templates.md](references/templates.md) only when it helps. Compress or rewrite the pattern to fit the source; do not keep placeholder labels.
 
-3. Unless the user explicitly asked for fully automatic posting, present the source tweet summary and drafted commentary for confirmation before posting.
+3. Unless the user explicitly asked for fully automatic execution, present the source tweet URL, source summary, complete commentary text, and planned Post action. Get confirmation before clicking Post.
 
 4. Post the commentary as a normal X post plus the source URL.
 
-Use the X main composer or `https://x.com/compose/post`. Fill exactly:
+Reopen or inspect the source tweet immediately before posting. Verify that its visible URL and author match the approved source. If either check fails, stop without writing.
+
+Use the home timeline composer by default:
+
+1. Open `https://x.com/home`.
+2. Fill the visible main composer.
+3. Verify exactly one composer contains the full commentary and URL.
+
+Fill exactly:
 
 ```text
 <your-commentary>
@@ -67,7 +75,15 @@ Use the X main composer or `https://x.com/compose/post`. Fill exactly:
 <tweet-url>
 ```
 
-Verify the composer contains the full commentary and URL before clicking the final Post button. If posting fails, stop and inspect the result. Do not retry automatically. Before any retry, check your profile timeline to ensure a partial, empty, or duplicate post was not already created.
+Use `https://x.com/compose/post` only as a fallback if the home composer is unavailable. If the compose page shows multiple composers, a disabled `tweetButton`, or stale text after clicking Post, stop and inspect the profile timeline before any retry.
+
+Verify the composer contains the full commentary and URL.
+
+After filling the complete commentary, blank line, and source URL, verify that X shows no over-limit state and that the intended Post button is enabled. If the composer is over limit, shorten the commentary and re-check without removing or altering the source URL.
+
+4. Click the enabled `tweetButtonInline`/Post button for that composer.
+
+If posting fails, stop and inspect the result. Do not retry automatically. Before any retry, check your profile timeline to ensure a partial, empty, or duplicate post was not already created.
 
 ## Writing Standard
 
